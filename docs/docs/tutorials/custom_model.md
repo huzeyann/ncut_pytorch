@@ -1,12 +1,6 @@
 # Custom Model Integration
 
-You can easily integrate your own vision model into the NCut package. NCut is model-agnostic and works with any backbone that produces spatial feature maps (e.g., ViT, ResNet, SAM, DINO).
-
-To use a custom model, you need to wrap it in a class that follows a specific interface.
-
-## Model Wrapper Requirements
-
-Your custom model wrapper must be a `torch.nn.Module` and implement the `forward` method with the following signature:
+`NcutVisionPredictor` works with any backbone that returns a spatial feature map (ViT, ResNet, SAM, DINO). Wrap the model in a `torch.nn.Module` whose `forward` has this signature:
 
 ```python
 def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -15,21 +9,13 @@ def forward(self, x: torch.Tensor) -> torch.Tensor:
     ...
 ```
 
-**Key Requirements:**
-
-1.  **Input:** The `forward` method receives a batch of images as a tensor `(B, 3, H, W)`. These images are already transformed by the `transform` function you provide to `NcutVisionPredictor`.
-2.  **Output:** The method must return a 4D tensor of shape `(B, C, H', W')`, where:
-    -   `B`: Batch size
-    -   `C`: Channel dimension (feature dimension)
-    -   `H', W'`: Spatial dimensions of the feature map
+The input images have already gone through the `transform` you pass to `NcutVisionPredictor`. The output has `C` feature channels on an `H' × W'` grid.
 
 ## Example: Segment Anything Model (SAM)
 
-Below is a complete example of how to wrap the [Segment Anything Model (SAM)](https://segment-anything.com/) for use with NCut.
+The wrapper loads [Segment Anything (SAM)](https://segment-anything.com/) and returns the output of its image encoder.
 
 ### 1. Define the Wrapper
-
-First, we define the wrapper class. This class loads the SAM model and extracts features from its image encoder.
 
 ```python linenums="1"
 import torch
@@ -72,8 +58,6 @@ class SAM(nn.Module):
 ```
 
 ### 2. Usage
-
-Now you can use this wrapper with `NcutVisionPredictor`.
 
 ```python linenums="1"
 from PIL import Image

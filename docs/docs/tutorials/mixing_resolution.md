@@ -1,16 +1,13 @@
-
 # Mixing Resolutions
 
-## Handling Multi-Resolution Features
+Ncut does not care where its nodes come from. To mix feature maps of different resolutions, flatten each one and concatenate them into a single list of nodes.
 
-One of the strengths of Normalized Cuts (NCUT) is its flexibility in handling graph nodes from diverse sources. This includes mixing features from images of different resolutions. The process is straightforward: simply flatten the feature maps from all resolutions and concatenate them into a single node list. The graph construction and spectral clustering then proceed seamlessly on this unified set of nodes.
+## Extract features at two resolutions
 
-### Feature Extraction from Multiple Resolutions
-
-Below is an example of how to extract and mix features from two different resolutions using a pre-trained model (e.g., DINOv2).
+The example uses DINOv2 features of 20 Pascal VOC images at 224×224 and at 448×448.
 
 <details>
-<summary>Click to expand full code</summary>
+<summary>Feature extractor code</summary>
 
 ```python
 import torchvision
@@ -100,9 +97,7 @@ print("448x448 feature shape:", feats2.shape, 'num_nodes:', num_nodes2)
 # 448x448 feature shape: torch.Size([20, 32, 32, 768]) num_nodes: 20480
 ```
 
-### Compute NCUT and t-SNE Coloring
-
-We now apply NCUT to the mixed features.
+## Ncut and t-SNE coloring
 
 ```python
 from ncut_pytorch import Ncut
@@ -121,9 +116,9 @@ eigenvectors = ncut.fit_transform(mixed_feats)
 rgb = tsne_color(eigenvectors, num_sample=30000, knn=10, device="cuda:0")
 ```
 
-### Plotting the Results
+## Plot
 
-Finally, we reshape the RGB colors back to their respective spatial dimensions for visualization.
+The first `num_nodes1` rows of `rgb` belong to the 224×224 feature maps, and the rest to the 448×448 ones.
 
 ```python
 import matplotlib.pyplot as plt
@@ -152,17 +147,4 @@ plt.show()
 <img src="../images/tutorials_09_mixing_data/mix_resolution_image.png" alt="Mixed Resolution Result" style="width:100%;">
 </div>
 
-<div style="max-width: 600px; margin: 50px auto; border: 1px solid #ddd; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-    <a href="https://github.com/huzeyann/ncut_pytorch/tree/master/tutorials" target="_blank" style="text-decoration: none; color: inherit;">
-        <div style="display: flex; align-items: center; padding: 15px; background-color: #f6f8fa;">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg" alt="GitHub Logo" style="width: 50px; height: 50px; margin-right: 15px;">
-            <div>
-                <h2 style="margin: 0;">The complete code for this tutorial</h2>
-                <p style="margin: 5px 0 0; color: #586069;">huzeyann/ncut_pytorch</p>
-            </div>
-        </div>
-        <div style="padding: 15px; background-color: #fff;">
-            <p style="margin: 0; color: #333;"></p>
-        </div>
-    </a>
-</div>
+Each image has the same colors at both resolutions, because the nodes of both resolutions are in one graph.

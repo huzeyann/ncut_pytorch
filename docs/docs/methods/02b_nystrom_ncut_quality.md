@@ -1,6 +1,6 @@
 # Nyström Ncut (Quality)
 
-Nyström NCut solves on a landmark subset and propagates to the full graph. The choice of landmarks changes more than speed — it changes which structure the eigenvectors recover.
+Nyström Ncut solves on a subset of landmark nodes and propagates to the full graph. Which nodes are picked as landmarks decides which structure the eigenvectors recover.
 
 ## The imbalance problem
 
@@ -26,6 +26,8 @@ where $\mathcal{S}_t$ is the set of already-selected landmarks. This maximizes t
 <img src="../images/methods_02b_nystrom_ncut_quality/fps_vs_random.png" style="width:100%;">
 </div>
 
+Toy data with one cluster of 3,000 points and two clusters of 100 points, and 40 landmarks. Random sampling follows the data density and puts 2 landmarks in the small clusters. FPS puts 10 there.
+
 ## Effect on eigenvectors
 
 Building the Nyström affinity $A$ on FPS landmarks instead of the full $W$:
@@ -34,4 +36,4 @@ Building the Nyström affinity $A$ on FPS landmarks instead of the full $W$:
 - Normalization no longer has to compensate for density imbalance.
 - Leading eigenvectors track geometric structure rather than sampling density.
 
-When propagated back to the full graph, this yields sharper boundaries for under-represented classes and higher recall for small objects than NCut on the raw (imbalanced) affinity.
+Propagated back to the full graph, small objects and under-represented classes are then less likely to be merged into the dominant regions.

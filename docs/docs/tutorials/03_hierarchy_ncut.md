@@ -1,91 +1,64 @@
 # Tutorial 3: Hierarchy in NCut
 
-## Understanding Hierarchical Segmentation
-
-The K-way Normalized Cut (NCut) algorithm inherently produces hierarchical segmentations by varying the number of clusters, `k`. This property allows for control over segmentation granularity, ranging from coarse global structures to fine-grained details, making it a powerful tool for multi-scale image understanding.
+Running k-way Ncut with several values of `k` on the same eigenvectors gives segmentations from coarse to fine. A small `k` gives whole objects, and a larger `k` splits them into parts.
 
 ## Quick Start
-
-You can generate hierarchical segmentations in just a few lines of code using the `NcutDinov3Predictor`.
 
 ```python
 from ncut_pytorch.predictor import NcutDinov3Predictor
 from PIL import Image
 
-# Initialize the predictor
 predictor = NcutDinov3Predictor(model_cfg="dinov3_vitl16")
 predictor = predictor.to('cuda')
 
-# Load image
 images = [Image.open("example.jpg")]
 predictor.set_images(images)
 
-# Generate summary showing multiple hierarchy levels
+# one column per value of k
 image = predictor.summary(n_segments=[10, 25, 50, 100], draw_border=True)
 image.save("summary.jpg")
 ```
 
-## Interactive Demo
+Each level is computed separately from the first `k` eigenvectors, so the levels are not guaranteed to nest exactly.
 
-The video below demonstrates interactive hierarchical NCut segmentation. It illustrates how regions relate across different values of `k` and how user interactions can select coherent regions at various hierarchy levels.
+## Interactive Demo
 
 <video src="../images/tutorials_03_hierarchy_ncut/hierarchy_ncut.mp4" controls playsinline muted loop style="width:100%; max-width:960px; height:auto; display:block; margin:0 auto;"></video>
 
-If the video does not render in your browser, you can download it directly: [Download hierarchy_ncut.mp4](../images/tutorials_03_hierarchy_ncut/hierarchy_ncut.mp4)
+Six views of one scene share a single graph. Hovering over a point highlights the segments that contain it at every level, from the largest (orange) to the smallest (blue), in all six views at once.
 
-## Feature Comparison: DINO vs. SAM
+## DINO and SAM features
 
-### DINO Features: Semantic Coherence
+The hierarchy depends on the features. Both figures use the same images and k = 16, 32, 64, 128, 256.
 
 ![DINO Features K-Way Segmentation](../images/tutorials_03_hierarchy_ncut/dino_feature.png)
 
-**Key Observation**: DINO features excel at semantic segmentation, maintaining object coherence even at fine granularities. The segmentation tends to respect semantic boundaries (e.g., separating a "dog" from "grass") rather than just visual edges.
-
-### SAM Features: Part-Based Segmentation
+With DINO features, the segments at k = 16 are whole things: the head, the jacket, the shorts, the floor. Larger k splits them into parts.
 
 ![SAM Features K-Way Segmentation](../images/tutorials_03_hierarchy_ncut/sam_feature.png)
 
-**Key Observation**: SAM (Segment Anything Model) features excel at boundary detection and part-level segmentation. The hierarchy typically progresses from whole objects to parts, sub-parts, and finally surface details, making it ideal for applications requiring precise spatial localization.
+With SAM features, thin structures and edges already get their own segments at k = 16: the guitar neck, the legs of the chair and the tripod, the outlines of the desks.
 
-## NCut Hierarchy vs. Attention Maps
+## Ncut hierarchy and attention maps
 
 ![NCut vs Attention Comparison](../images/tutorials_03_hierarchy_ncut/ncut_attention.png)
 
-The comparison above reveals a fundamental difference between NCut hierarchical segmentation and traditional attention map visualization. Rather than being competing methods, they serve **complementary purposes**:
+Each row is one clicked point (red cross). The middle column shows the Ncut segments that contain the point at every level, from the largest (orange) to the smallest (dark blue). The right column shows the attention map for the same point, which is a set of scattered hot spots and not a region.
 
-- **Attention maps** are excellent for understanding *how* a neural network makes decisions and *which* features it considers important.
-- **NCut hierarchy** excels at identifying *what* semantic structures exist in the data and *how* to segment them for practical applications.
+## Without the predictor
 
-## Custom Implementations
-
-For more control, you can implement the hierarchical segmentation loop manually using the `Ncut` class.
+Compute the eigenvectors once with the largest `k`, then run k-way Ncut on the first `k` of them for each level.
 
 ```python
 import torch
-from ncut_pytorch import Ncut
+from ncut_pytorch import Ncut, kway_ncut
 
-# Assume 'features' is your input tensor of shape (N, D)
-# features = ...
+features = torch.rand(10000, 768)  # replace with your (N, D) features
 
 k_values = [16, 32, 64, 128, 256]
-hierarchical_segments = {}
+eigvecs = Ncut(n_eig=max(k_values)).fit_transform(features)  # (N, 256)
 
+segments = {}
 for k in k_values:
-    # Initialize NCut with k eigenvectors
-    ncut = Ncut(
-        n_eig=k,
-        n_sample=10000,  # Number of samples for Nystrom approximation
-    )
-    
-    # Fit and transform to get eigenvectors
-    eigenvectors = ncut.fit_transform(features)
-    
-    # Store results
-    hierarchical_segments[k] = eigenvectors
-
-# Access different hierarchy levels
-coarse_segmentation = hierarchical_segments[16]
-fine_segmentation = hierarchical_segments[256]
+    segments[k] = kway_ncut(eigvecs[:, :k]).argmax(dim=1)  # (N,), values in 0..k-1
 ```
-
-This hierarchical approach provides a robust framework for understanding images at multiple scales, enabling applications that require both global context and local precision.

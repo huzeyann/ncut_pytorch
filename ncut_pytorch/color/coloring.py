@@ -27,7 +27,6 @@ def mspace_color(
 ):
     """
     Returns:
-        (torch.Tensor): Embedding in 2D, shape (n_samples, 2)
         (torch.Tensor): RGB color for each data sample, shape (n_samples, 3)
     """
     from .mspace import mspace_viz_transform
@@ -73,7 +72,6 @@ def tsne_color(
 ):
     """
     Returns:
-        (torch.Tensor): Embedding in 2D, shape (n_samples, 2)
         (torch.Tensor): RGB color for each data sample, shape (n_samples, 3)
     """
     try:
@@ -122,7 +120,6 @@ def umap_color(
 ):
     """
     Returns:
-        (torch.Tensor): Embedding in 2D, shape (n_samples, 2)
         (torch.Tensor): RGB color for each data sample, shape (n_samples, 3)
     """
     try:
@@ -163,7 +160,6 @@ def umap_sphere_color(
 ):
     """
     Returns:
-        (torch.Tensor): Embedding in 2D, shape (n_samples, 2)
         (torch.Tensor): RGB color for each data sample, shape (n_samples, 3)
     """
     try:

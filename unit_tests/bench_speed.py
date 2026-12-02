@@ -79,7 +79,7 @@ def test_ncut_gpu_100_data_10_eig(benchmark):
 
 @pytest.mark.benchmark(**TEST_BENCHMARK_SETTINGS["n_data"])
 def test_ncut_gpu_1000_data_10_eig(benchmark):
-    data = create_sample_data(300, N_DIM)
+    data = create_sample_data(1000, N_DIM)
     ncut = Ncut(n_eig=10, device='cuda')
     benchmark(ncut.fit_transform, data)
 

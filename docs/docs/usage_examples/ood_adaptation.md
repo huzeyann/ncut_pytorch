@@ -5,42 +5,37 @@ hide:
 
 # Out-of-Distribution Adaptation
 
-NCUT performs well on out-of-distribution (OOD) datasets, demonstrating robust generalization capabilities across diverse image distributions.
+Ncut needs no training on new data. The graph is built from the images it is given, so the segments come from how those images compare with each other, and the backbone stays frozen (DINO in the examples below).
 
-
-#### Training-Free Runtime Adaptation
-
-NCUT adapts to new data at inference time without requiring retraining or fine-tuning—the backbone model remains frozen. (The backbone model is DINO in the examples below.)
-
-The graph affinity matrix automatically adapts to input images, even when they are out-of-distribution. As nodes in the input set contrast against each other, the resulting affinity matrix (analogous to a kernel matrix) dynamically adjusts to accommodate OOD images.
+Each example is one set of images solved together. Left: the input images and their Ncut colors. Right: single clusters, one per column, highlighted on the images.
 
 ---
 
-##### Example 1
+##### Example 1: egocentric photos
 <div style="display: flex; justify-content: center; align-items: center;">
     <img src="../images/gallery_gallery_dataset/dataset1_left.jpg" style="width:60%; object-fit: contain;">
     <img src="../images/gallery_gallery_dataset/dataset1_right.jpg" style="width:40%; object-fit: contain;">
 </div>
 
-##### Example 2
+##### Example 2: faces
 <div style="display: flex; justify-content: center; align-items: center;">
     <img src="../images/gallery_gallery_dataset/dataset2_left.jpg" style="width:60%; object-fit: contain;">
     <img src="../images/gallery_gallery_dataset/dataset2_right.jpg" style="width:40%; object-fit: contain;">
 </div>
 
-##### Example 3
+##### Example 3: fashion photos
 <div style="display: flex; justify-content: center; align-items: center;">
     <img src="../images/gallery_gallery_dataset/dataset3_left.jpg" style="width:60%; object-fit: contain;">
     <img src="../images/gallery_gallery_dataset/dataset3_right.jpg" style="width:40%; object-fit: contain;">
 </div>
 
-##### Example 4
+##### Example 4: chest X-rays
 <div style="display: flex; justify-content: center; align-items: center;">
     <img src="../images/gallery_gallery_dataset/dataset4_left.jpg" style="width:60%; object-fit: contain;">
     <img src="../images/gallery_gallery_dataset/dataset4_right.jpg" style="width:40%; object-fit: contain;">
 </div>
 
-##### Example 5
+##### Example 5: written characters
 <div style="display: flex; justify-content: center; align-items: center;">
     <img src="../images/gallery_gallery_dataset/dataset5_left.jpg" style="width:60%; object-fit: contain;">
     <img src="../images/gallery_gallery_dataset/dataset5_right.jpg" style="width:40%; object-fit: contain;">

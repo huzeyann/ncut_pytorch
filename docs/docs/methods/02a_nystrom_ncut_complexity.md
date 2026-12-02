@@ -1,85 +1,51 @@
 # Nyström Ncut (Complexity)
 
-!!! abstract "TL;DR"
-    
-    1. **Sub-sample**: Solve Ncut on a smaller sub-sampled graph, reduce complexity.
-    2. **kNN Propagation**: Propagate the Ncut values from sampled nodes to not-sampled.
-  
+Nyström Ncut solves Ncut on a small sample of the nodes, then propagates the solution to all the other nodes. The sample has a fixed maximum size, so the cost of solving stops growing with the graph, and the propagation is linear in the number of nodes.
 
----
-
-
-The Nyström Ncut approximation dramatically improves computational complexity from quadratic to **linear time complexity** O(N), making it feasible to process large-scale graphs with millions of nodes.
-
-
-## How Nyström Ncut works
-
-**An intuition**: Nystrom approximation solve the large-scale problem on a small sub-sampled set, then propagate the solution from the small set to the large set.
-
-
-The approach involves three main steps: (1) sub-sampling a subset of nodes, (2) computing the Normalized Cut (Ncut) on the sampled nodes, and (3) propagating the eigenvectors from the sampled nodes to the unsampled nodes.
-
-### Sub-sampling the Affinity Matrix
-
+## Step 1: sub-sample and solve
 
 <div style="text-align: center;">
 <img src="../images/methods_02a_nystrom_ncut_complexity/subsample.png" style="width:80%;">
 </div>
 
-The affinity matrix \( W \) is partitioned as follows:
+Order the nodes so that the $n$ sampled nodes come first. The affinity matrix of the full graph with $N$ nodes is then
 
-\[
+$$
 W = \begin{pmatrix}
 A & B \\
 B^\top & C
 \end{pmatrix}
-\]
+$$
 
-where:
+- $A \in \mathbb{R}^{n \times n}$: weights among the sampled nodes
+- $B \in \mathbb{R}^{n \times (N-n)}$: weights between sampled and unsampled nodes
+- $C \in \mathbb{R}^{(N-n) \times (N-n)}$: weights among the unsampled nodes
 
-- \( A \in \mathbb{R}^{n \times n} \) is the submatrix of weights among the sampled nodes,
+$C$ is the expensive block, and it is never computed. Ncut is solved on $A$ alone ([Basic Ncut](01_basic_ncut.md)), which gives eigenvectors $\mathbf{X}' \in \mathbb{R}^{n \times k}$ for the sampled nodes.
 
-- \( B \in \mathbb{R}^{(N-n) \times n} \) is the weights between the sampled nodes and the remaining unsampled nodes,
+The nodes are selected by farthest point sampling (FPS), using [fpsample](https://github.com/leonardodalinky/fpsample). FPS spreads the sample evenly over the feature space, and [the next page](02b_nystrom_ncut_quality.md) explains why that matters. The sample size is $n = \min(10240, N/4)$. A graph with $N \le 8192$ is solved directly, without sampling.
 
-- \( C \in \mathbb{R}^{(N-n) \times (N-n)} \) is the weights between the unsampled nodes.
-
-**Computation loads**: \( C \) is a very large matrix that is computationally expensive to handle. \( B \) is also expensive to store and compute once sampled nodes \( n \) gets large, although \( n \) (the number of sampled nodes) is much smaller than \( N \) (the total number of nodes), a better quality of  Nystrom approximation requires \( n \) to be larger, thus makes \( B \) a large matrix.
- 
-### k-Nearest Neighbors (kNN) Propagation
-
-Farthest Point Sampling (FPS) is used to select nodes that are evenly distributed across the data,
-we use [fpsample](https://github.com/leonardodalinky/fpsample).
+## Step 2: propagate to all nodes
 
 <div style="text-align: center;">
 <img src="../images/methods_02a_nystrom_ncut_complexity/knn_propagate.png" style="width:80%;">
 </div>
 
-After computing the eigenvectors \( \mathbf{X}' \in \mathbb{R}^{n \times C} \) on the sub-sampled graph \( S = A + \left({D_{\text{r}}}^{-1} B'\right) \left(B' {D_{\text{c}}}^{-1}\right)^\top \in \mathbb{R}^{n \times n} \) using the Ncut formulation, the next step is to propagate these eigenvectors to the full graph. Let \( \mathbf{\tilde{X}} \in \mathbb{R}^{N \times C} \) be the approximated eigenvectors for the full graph, where \( N \) is the total number of nodes. The eigenvector approximation \( \mathbf{\tilde{X}}_i \) for each node \( i \leq N \) in the full graph is obtained by averaging the eigenvectors \( \mathbf{X}'_k \) of the top K-nearest neighbors from the subgraph:
+Every node of the full graph gets its eigenvector values from the solved nodes nearest to it. To keep this step cheap, only 1,024 of the $n$ solved nodes are used as landmarks, again selected by FPS.
 
-\[
-\mathcal{K}_i = \text{KNN}(\mathbf{A}_{*i}; n, K) = argmax_{k \leq n} \sum_{k=1}^{K} \mathbf{B}_{ki}
-\]
+Let $\mathcal{K}_i$ be the $K = 32$ landmarks nearest to node $i$, and $w_{ik}$ the RBF affinity between node $i$ and landmark $k$. The propagated eigenvector is a weighted sum:
 
-\[
-\mathbf{\tilde{X}}_i = \frac{1}{\sum_{k \in \mathcal{K}_i} \mathbf{B}_{ki}} \sum_{k \in \mathcal{K}_i} \mathbf{B}_{ki} \mathbf{X}'_k 
-\]
+$$
+\mathbf{\tilde{X}}_i = \frac{\sum_{k \in \mathcal{K}_i} w_{ik} \, \mathbf{X}'_k}{\sum_{k \in \mathcal{K}_i} d_k}
+$$
 
-Here, \( \text{KNN}(\mathbf{A}_{*i}; n, K) \) denotes the set of K-nearest neighbors from the full-graph node \( i \leq N \) to the sub-graph nodes \( k \leq n \). In other words, the eigenvectors of un-sampled nodes are assigned by weighted averaging top KNN eigenvectors from sampled nodes.
+where $d_k$ is the mean affinity of landmark $k$ to all landmarks. The result $\mathbf{\tilde{X}} \in \mathbb{R}^{N \times k}$ approximates the eigenvectors of the full graph.
 
-<!-- The propagation step is only when \(B \in \mathbb{R}^{n \times (N-n)} \) is computed (but not stored), recall that the full \( B \) is too large to store, our implementation divide the propagation into chunks, where each $q$ size chunk \(B_i \in \mathbb{R}^{n \times (q)} \) is feasible to store, each chunk \(B_i\) is discarded after the propagation. In practice, the KNN propagation is the major speed bottle-neck for NCUT on large-scale graph, but KNN propagation is easy to parallelize on GPU.  -->
+## Cost
 
+| Step | Work | Grows with $N$? |
+|---|---|---|
+| Solve | affinity and eigenvectors of at most 10,240 nodes | no |
+| Propagate | distances from $N$ nodes to 1,024 landmarks | linearly |
 
-
-<div style="display: flex; justify-content: space-between; gap: 20px; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-  <a href="../01_basic_ncut" style="flex: 1; text-decoration: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; transition: all 0.2s;">
-    <span style="font-size: 12px; color: #666; margin-bottom: 5px;">Previous</span>
-    <span style="font-size: 16px; font-weight: bold; color: #007bff;">← Basic Ncut</span>
-  </a>
-  <a href="../" style="flex: 1; text-decoration: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: all 0.2s;">
-    <span style="font-size: 16px; font-weight: bold; color: #007bff;">Back to Overview</span>
-  </a>
-  <a href="../02b_nystrom_ncut_quality" style="flex: 1; text-decoration: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; align-items: flex-end; text-align: right; transition: all 0.2s;">
-    <span style="font-size: 12px; color: #666; margin-bottom: 5px;">Next</span>
-    <span style="font-size: 16px; font-weight: bold; color: #007bff;">Nyström Ncut (Quality) →</span>
-  </a>
-</div>
+The weights between all nodes and the landmarks would be an $N \times 1024$ matrix, too large to store for a large graph. The propagation runs in chunks of 65,536 nodes, and the weights of each chunk are discarded after use. This keeps GPU memory bounded. Measured times are on the [benchmark page](../how_fast_is_ncut.md).
