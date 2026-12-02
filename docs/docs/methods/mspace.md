@@ -1,6 +1,6 @@
 # M-space embedding
 
-Training objective: encoder $f : X \to z$ preserves the multi-scale spectral clustering structure of the input features. Same method for decoder omitted.
+M-space is a low-dimensional embedding $z$ of the input features that keeps their spectral clustering structure at several scales at once. `mspace_color` trains a small encoder $f : X \to z$ with a 3-dimensional $z$ and uses $z$ as the RGB color of each point. This page describes the training objective of the encoder. The decoder is trained the same way and is omitted.
 
 ## Notation
 
@@ -20,11 +20,11 @@ $$
 
 Each $k_b$ is one clustering granularity (small $k \to$ coarse, large $k \to$ fine).
 
-# Training Loss
+## Training loss
 
-We want to train encoder $f : X \to z$, train the $f$.
+The encoder is trained so that $z$ reproduces $P_{\mathrm{gt}}$. There are two versions of the loss. `mspace_color` uses type B.
 
-## Loss typeA: `z_eigvec`
+### Loss type A: `z_eigvec`
 
 Repeat the full pipeline on $z$ to get $\hat A, \hat U, \hat \lambda$ and projectors $\hat P_{k_b} = \hat U_{k_b}\hat U_{k_b}^{T}$.
 
@@ -43,7 +43,7 @@ $$
 - Per-scale alignment: each $k$ requires the top-$k$ eigenspace of $z$ to match that of the input.
 - Backward uses the $H/(\lambda_S - \lambda_\perp)$ formula, stable under eigenvalue degeneracy.
 
-## Loss typeB: `z`
+### Loss type B: `z`
 
 No spectral decomposition; use embedding inner products directly:
 
