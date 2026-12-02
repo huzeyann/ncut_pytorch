@@ -10,34 +10,25 @@ def create_sample_data(n_points: int, n_dim: int = N_DIM, seed: int = TEST_SEED)
     torch.manual_seed(seed)
     return torch.rand(n_points, n_dim)
 
-def get_gpu_memory_usage():
-    """Get current GPU memory usage in MB"""
-    if torch.cuda.is_available():
-        return torch.cuda.memory_allocated() / 1024 / 1024
-    return 0
-
 def test_gpu_memory(n_points):
-    """Test GPU memory usage for a given number of data points"""
-    # Clear GPU cache
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-        
-    # Record initial GPU memory
-    initial_mem = get_gpu_memory_usage()
-    
-    # Run model
-    data = create_sample_data(n_points, N_DIM)
+    """Peak GPU memory (MB) allocated while running Ncut on n_points data points"""
+    data = create_sample_data(n_points, N_DIM)  # stays on CPU, Ncut moves chunks to GPU
     model = Ncut(n_eig=N_EIG, device='cuda')
-    result = model.fit_transform(data)
-    
-    # Record peak memory
-    peak_mem = get_gpu_memory_usage()
-    
-    # Clear GPU cache again
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-        
-    return peak_mem - initial_mem
+
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    initial_mem = torch.cuda.memory_allocated()
+
+    model.fit_transform(data)
+
+    # max_memory_allocated is the high-water mark since the reset above;
+    # memory_allocated() after the call would only report what is still held
+    peak_mem = torch.cuda.max_memory_allocated()
+
+    del model
+    torch.cuda.empty_cache()
+
+    return (peak_mem - initial_mem) / 1024 / 1024
 
 def test_memory_scaling():
     """Test memory scaling with different data sizes"""

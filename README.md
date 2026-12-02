@@ -4,7 +4,7 @@
 
 ## Nyström Normalized Cut
 
-Normalized Cut with Nyström approximation, handle large-scale graph with $O(n)$ time complexity, $O(1)$ space complexity. Solve million-scale graph in milliseconds.
+Normalized Cut with Nyström approximation, handle large-scale graph with $O(n)$ time complexity, $O(1)$ space complexity. Solve a million-node graph in under a second on one GPU.
 
 
 
@@ -78,6 +78,8 @@ More examples and detailed usage can be found in the `examples` directory.
 
 #### Setup:
 
+Measured in October 2025 with version 2.1.1.
+
 CPU: Intel(R) Core(TM) i9-13900K CPU
 
 RAM: 128 GiB
@@ -120,6 +122,9 @@ test_ncut_gpu_100000_data_10_eig      396.9994 (134.29)   3.6202 (19.93)
 test_ncut_gpu_1000000_data_10_eig     798.4598 (270.08)   1.5704 (8.65)   
 --------------------------------------------------------------------------
 ```
+
+Note: in this run `test_ncut_gpu_1000_data_10_eig` used 300 points, not 1,000. The script has since been fixed.
+
 ```
 ------------- benchmark 'ncut-pytorch (GPU) n_eig': 3 tests --------------
 Name (time in ms)                         Mean            StdDev          
@@ -137,23 +142,7 @@ test_ncut_gpu_10000_data_1000_eig     179.8690 (2.65)     0.3801 (1.0)
 python unit_tests/bench_memory.py
 ```
 
-#### Results:
-
-`ncut-pytorch.Ncut` is $O(1)$ space complexity
-
-```
-+---------------+------------------------+
-| Data Points   |   Peak GPU Memory (MB) |
-+===============+========================+
-| 1,000         |                   8.14 |
-+---------------+------------------------+
-| 10,000        |                   0.1  |
-+---------------+------------------------+
-| 100,000       |                   0.39 |
-+---------------+------------------------+
-| 1,000,000     |                   0.39 |
-+---------------+------------------------+
-```
+`ncut_pytorch.Ncut` uses bounded GPU memory. The eigenvectors are solved on at most 10,240 sampled points (a 10,240 × 10,240 matrix, about 400 MB), and the remaining points are processed in chunks of 65,536. The script prints peak GPU memory for 1,000 to 1,000,000 points.
 
 
 

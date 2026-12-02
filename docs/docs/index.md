@@ -31,10 +31,6 @@
   }
 </style>
 
-<div style="width: 60%; text-align: center; margin:0 auto;">
-    <pre><code class="language-shell">pip install ncut-pytorch</code></pre>
-</div>
-
 
 
 
@@ -42,7 +38,7 @@
 
 **Normalized Cut**, a.k.a. spectral clustering, is a graphical method to analyze data grouping in the affinity eigenvector space. It has been widely used for unsupervised segmentation in the 2000s.
 
-**Nyström Normalized Cut**, is a new approximation algorithm developed for large-scale graph cuts, $O(n)$ time complexity, $O(1)$ space complexity. Solve million-scale graph in milliseconds.
+**Nyström Normalized Cut**, is a new approximation algorithm developed for large-scale graph cuts, $O(n)$ time complexity, $O(1)$ space complexity. Solve a million-node graph in under a second on one GPU.
 
 <div  style="text-align: center;">
 <video width="90%" controls muted autoplay loop>
