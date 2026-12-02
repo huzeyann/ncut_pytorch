@@ -38,15 +38,15 @@ class Ncut:
         
         Args:       
             n_eig (int): number of eigenvectors
-            n_eig (int): number of eigenvectors
             A_degree (float): target mean affinity for sigma search, None uses median pairwise distance; lower A_degree results in sharper eigenvectors
             A_rep_degree (float): target mean affinity for repulsion sigma parameter, lower results in sharper eigenvectors
-            sigma (float): affinity parameter, override d_sigma if provided
+            sigma (float): affinity parameter, overrides the automatic search (A_degree) if provided
             repulsion_sigma (float): (if use repulsion) repulsion sigma parameter, default None (no repulsion)
             repulsion_weight (float): (if use repulsion) repulsion weight, default 0.2
             affinity_fn (callable): affinity function, default rbf_affinity. Should accept (X1, X2=None, sigma=float) and return affinity matrix
             extrapolation_factor (float): control how far can we extrapolate, larger extrapolation_factor means we can extrapolate further, default 1.0
-            exact_gradient (bool): use full spectrum and exact gradient, can be slower and unstable, default False            device (str): device, default 'auto' (auto detect GPU)
+            exact_gradient (bool): use full spectrum and exact gradient, can be slower and unstable, default False
+            device (str): device, default None (auto detect GPU)
             
         Examples:
             >>> from ncut_pytorch import Ncut

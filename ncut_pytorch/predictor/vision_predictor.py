@@ -69,7 +69,7 @@ class NcutVisionPredictor:
         generate the cluster assignment for the images.
         
         Args:
-            n_cluster (int): Number of clusters to generate.
+            n_segment (int): Number of segments to generate.
             
         Returns:
             torch.Tensor: Cluster assignment for the images. (b, h, w)
@@ -109,12 +109,17 @@ class NcutVisionPredictor:
                 n_segments: List[int] = (5, 25, 50, 100, 250),
                 n_eig: int = 10,
                 draw_border: bool = True,
-                ) -> List[torch.Tensor]:
+                ) -> Image.Image:
         """
         summary the cluster assignment for the images.
         
         Args:
             n_segments (List[int]): Number of segments to summary.
+            draw_border (bool, optional): Whether to draw segment borders. Defaults to True.
+
+        Returns:
+            Image.Image: one grid image. Rows are the input images; columns are the input,
+                one segmentation per entry of n_segments, and the continuous color.
         """
         self.__check_initialized()
         display_hw = 512
@@ -218,7 +223,7 @@ class NcutVisionPredictor:
         
         Args:
             cluster_assignment (torch.Tensor): Cluster assignment for the images. (b, h, w)
-            draw_boundaries (bool, optional): Whether to draw boundaries. Defaults to True.
+            draw_border (bool, optional): Whether to draw segment borders. Defaults to True.
             
         Returns:
             List[Image.Image]: List of RGB images.
