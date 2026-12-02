@@ -1,5 +1,7 @@
 # Tutorial 1: Color Visualization
 
+Ncut eigenvectors can be shown as colors, so that nodes with similar eigenvectors get similar colors. Every example on this page has the same three steps: extract features of shape `(N, D)`, compute eigenvectors with `Ncut`, and map the eigenvectors to RGB with `umap_color`.
+
 ## Tutorial: Single Image
 
 ### Feature extraction
@@ -18,7 +20,8 @@ def feature_extractor(images, resolution=(448, 448), layer=11):
 </summary>
 
 ``` py linenums="1"
-from einops import rearrange
+from einops import rearrange, repeat
+import numpy as np
 import torch
 from PIL import Image
 import torchvision.transforms as transforms
@@ -38,7 +41,7 @@ def feature_extractor(images, resolution=(448, 448), layer=11):
         ]
     )
 
-    # extract DINOv2 last layer features from the image
+    # extract DINOv2 features of one layer from the image
     class DiNOv2Feature(torch.nn.Module):
         def __init__(self, ver="dinov2_vitb14_reg", layer=11):
             super().__init__()
@@ -137,7 +140,7 @@ for i_row in range(3):
     ax.imshow(rgb)
     ax.set_title(f"eigenvectors {start}-{end-1}")
     ax.axis("off")
-plt.suptitle("Top 9 eigenvectors of Ncut DiNOv2 last layer features")
+plt.suptitle("Top 9 eigenvectors of Ncut DiNOv2 layer 9 features")
 plt.tight_layout()
 plt.show()
 ```
@@ -147,6 +150,8 @@ plt.show()
 <div style="text-align: center;">
 <img src="../images/tutorials_01_tutorials/image_eig_single.png" alt="image_eig_single.png" style="width:100%;">
 </div>
+
+The three columns on the right show one eigenvector each. The first eigenvector is constant, and the fifth lights up on the head and shoulders. The left column shows three eigenvectors at a time as the R, G and B channels.
 
 ### Plotting: Advanced
 
@@ -210,6 +215,8 @@ plot_3d(rgb, rgb, "UMAP colors from the top 10 eigenvectors")
 <div style="text-align: center;">
 <img src="../images/tutorials_01_tutorials/tsne_single.png" alt="tsne_single.png" style="width:100%;">
 </div>
+
+`umap_color` reduces the 10 eigenvectors to 3 dimensions and uses them as RGB. Left: every patch in its color. Right: the same patches as points in the 3D color space.
 
 
 ## Tutorial: Multiple Images
@@ -322,6 +329,8 @@ plot_images(images, image_rgb, "Ncut top 50 eigenvectors, DiNOv2 layer9")
 <img src="../images/tutorials_01_tutorials/multiple_images_tsne.png" alt="multiple_images_tsne.png" style="width:100%;">
 </div>
 
+All 100 images are solved in one Ncut, so the colors are shared: animals are cyan-green in every image and the ground is orange.
+
 
 ## Tutorial: Video
 
@@ -381,7 +390,7 @@ def transform_images(frames, size=(224, 224)):
         frame = frames[i]
         # image = Image.fromarray((frame * 255).astype(np.uint8))
         image = Image.fromarray(frame)
-        image = image.resize(size, Image.ANTIALIAS)
+        image = image.resize(size, Image.LANCZOS)
         image = np.array(image) / 255.0
         resized.append(np.array(image))
     frames = np.stack(resized, axis=0)
@@ -456,7 +465,7 @@ rgb = umap_color(eigenvectors)
 
 <details><summary>
 
-Click to expland full code
+Click to expand full code
 
 ```py
 def get_one_plot(i_frame, vr=vr, rgb=rgb):
@@ -486,7 +495,7 @@ def get_one_plot(i_frame, vr=vr, rgb=rgb):
     ax0.axis("off")
 
     ax1.imshow(rgb[i_frame])
-    ax1.set_title(f"Ncut(VideoMAE,layer11)\n 3D spectral-tSNE, 20 eigenvectors")
+    ax1.set_title(f"Ncut(VideoMAE,layer11)\n UMAP colors, 20 eigenvectors")
     ax1.axis("off")
 
     plt.show()
@@ -597,7 +606,7 @@ ax.spines['right'].set_visible(False)
 ax.spines['bottom'].set_visible(False)
 ax.spines['left'].set_visible(False)
 
-plt.title("GPT-2 last hidden state spectral-tSNE 3D(10eig)")
+plt.title("GPT-2 last hidden state, UMAP colors (10 eigenvectors)")
 plt.tight_layout()
 plt.show()
 ```
@@ -607,3 +616,5 @@ plt.show()
 <div style="text-align: center;">
 <img src="../images/tutorials_01_tutorials/gpt2_text.png" alt="gpt2_text.png" style="width:100%;">
 </div>
+
+Every token is colored by its eigenvectors. Many nouns (height, neck, Africa, leaves, trees, coat) share one color, and many function words (with, its, and, from, to) share another.

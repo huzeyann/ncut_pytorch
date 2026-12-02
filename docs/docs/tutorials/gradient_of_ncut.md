@@ -1,34 +1,24 @@
 # Gradient Computation
 
-In our PyTorch implementation of Normalized Cut (NCUT), gradient computation is handled seamlessly by [PyTorch autograd](https://pytorch.org/tutorials/beginner/blitz/autograd_tutorial.html), you can backpropagate gradients from the eigenvectors to the input features.
+`Ncut` is differentiable through [PyTorch autograd](https://pytorch.org/tutorials/beginner/blitz/autograd_tutorial.html): gradients flow from the eigenvectors back to the input features. Set `exact_gradient=True` when you need them.
 
----
-
-## With Nyström Approximation
-
-This example demonstrates how to compute gradients when using the Nyström approximation. For gradient-sensitive workloads in 3.0.0, enable `exact_gradient=True`.
+The Nyström sampling and propagation stay the same. `exact_gradient=True` only changes the solver on the sampled graph, from the randomized low-rank SVD to a full eigendecomposition. The backward pass of the truncated solver is unreliable, and the full one is stable but slower.
 
 ```python
 from ncut_pytorch import Ncut
 import torch
 
-# Initialize features with gradient tracking
 features = torch.randn(10000, 768)
 features.requires_grad = True
 
-# Compute NCUT with the exact eigensolver path for a stable backward pass
 ncut = Ncut(n_eig=50, exact_gradient=True)
 eigenvectors = ncut.fit_transform(features)
-eigenvalues = ncut.eigval
 
-# Define a loss function (e.g., sum of eigenvectors)
+# any scalar loss on the eigenvectors
 loss = eigenvectors.sum()
-
-# Backpropagate
 loss.backward()
 
-# Access gradients
 grad = features.grad
 print(f"Gradient shape: {grad.shape}")
-# Output: torch.Size([10000, 768])
+# Gradient shape: torch.Size([10000, 768])
 ```

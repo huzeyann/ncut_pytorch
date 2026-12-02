@@ -1,48 +1,31 @@
 # Tutorial 2: Discrete NCut
 
-This tutorial explores the **Discrete Normalized Cut (NCut)** approach using the [K-Way NCut algorithm](../methods/03_kway_ncut.md). Unlike standard NCut, which provides continuous eigenvector representations, Discrete NCut explicitly partitions data into distinct categories. By converting continuous eigenvectors into discrete cluster labels, this method facilitates the segmentation of images into semantically meaningful regions.
+Ncut gives continuous eigenvectors. [k-way Ncut](../methods/03_kway_ncut.md) rotates the first `k` eigenvectors so that each channel responds to one cluster, and the argmax over channels gives `k` discrete segments.
 
 ## Quick Start
-
-The following example demonstrates how to perform discrete segmentation using the `NcutDinov3Predictor`.
 
 ```python
 from ncut_pytorch.predictor import NcutDinov3Predictor
 from PIL import Image
 
-# Initialize the predictor with a specific model configuration
 predictor = NcutDinov3Predictor(model_cfg="dinov3_vitl16")
 predictor = predictor.to('cuda')
 
-# Load an input image
-# Note: You can also provide a list of images: 
-# images = [Image.open("view_0.jpg"), Image.open("view_1.jpg")]
+# a list with one or more images
 images = [Image.open("example.jpg")]
-
 predictor.set_images(images)
 
-# Generate segmentation masks with a specified number of segments
+# cluster index of every patch, shape (n_images, h, w)
 segments = predictor.generate(n_segment=20)
 
-# Create a colored visualization of the segmentation (with borders)
+# one PIL image per input image
 color = predictor.color_discrete(segments, draw_border=True)
-output_image = color[0]
-
-# Save the result
-output_image.save("segments.jpg")
+color[0].save("segments.jpg")
 ```
 
-## Understanding K-way NCut Segmentation
+## Choosing k
 
-The visualizations below illustrate the results of applying K-way NCut to features extracted from a **DINOv3 (ViT-H/16+)** model. The layout presents the original image, the discrete NCut assignments, and the clustering centroids.
-
-The choice of $K$ (the number of clusters) significantly impacts the segmentation granularity:
-
-*   **Larger $K$**: Results in finer segmentation, capturing more detail but potentially introducing noise or over-segmenting coherent objects.
-*   **Smaller $K$**: Produces coarser segmentation, merging distinct areas into broader regions.
-*   **Positional Encoding**: You may observe background segmentation patterns; these are often artifacts of the DINO architecture's positional encoding.
-
-Use the tabs below to observe how the segmentation evolves with different values of $K$.
+Seven images segmented together, with DINOv3 (ViT-H/16+) features. Rows: input, cluster assignment, cluster centers. A larger `k` gives finer segments.
 
 <div class="kway-tabs" style="text-align:center;">
   <input type="radio" id="k5" name="k" checked>
@@ -96,46 +79,31 @@ Use the tabs below to observe how the segmentation evolves with different values
 .kbtn{display:inline-block; padding:6px 12px; border:1px solid var(--md-default-fg-color--lighter, #ccc); border-radius:6px; margin:0 4px; cursor:pointer;}
 #k5:checked + label.kbtn, #k6:checked + label.kbtn, #k7:checked + label.kbtn, #k8:checked + label.kbtn, #k9:checked + label.kbtn, #k10:checked + label.kbtn, #k11:checked + label.kbtn{background: var(--md-primary-fg-color, #3f51b5); color: #fff; border-color: transparent;}
 </style>
-<style>
-/* Enhance toggle buttons look */
-.kway-toggle-bar{display:inline-flex; align-items:center; gap:6px;}
-.kway-toggle-bar .md-button{border:1px solid var(--md-default-fg-color--lighter, #ccc); border-radius:6px; background: var(--md-default-bg-color, transparent); color: var(--md-default-fg-color, inherit); cursor:pointer; user-select:none; min-width: 140px;} 
-.kway-toggle-bar .md-button--primary{background: var(--md-primary-fg-color, #3f51b5); color:#fff; border-color: transparent;}
-.kway-toggle-bar .md-button:hover{filter: brightness(0.95);} 
-.kway-toggle-bar .md-button:active{transform: translateY(1px);} 
-</style>
 
-### The Role of K
+The left and right sides of a plain background often land in different segments. This comes from the positional encoding in DINO features, not from the image content.
 
-As demonstrated above, selecting an appropriate $K$ is a trade-off between detail and interpretability. An optimal $K$ yields segmentation maps that align closely with perceptually coherent regions or objects, avoiding both the over-segmentation of textures and the under-segmentation of distinct structural elements.
-
-## Intermediate Outputs and Implementation Details
-
-For a deeper understanding of the process, we can examine the intermediate outputs, specifically the transition from continuous eigenvectors to discrete clusters.
-
-<details>
-<summary><strong>Click to expand full implementation code</strong></summary>
+## From eigenvectors to segments
 
 ```python
 import torch
 from ncut_pytorch import Ncut, kway_ncut
 
-# 1. Example features: shape (n, d)
-features = torch.rand(1960, 768)
+features = torch.rand(1960, 768)  # (n, d)
 
-# 2. Compute continuous eigenvectors from NCut, shape (n, k)
-# These vectors represent the continuous partitioning of the graph
-eigvecs = Ncut(n_eig=20).fit_transform(features)  # (1960, 20)
+# continuous eigenvectors, (n, 20)
+eigvecs = Ncut(n_eig=20).fit_transform(features)
 
-# 3. Align for discretization-friendly basis
-# K-way NCut rotates/transforms the eigenvectors to be more axis-aligned
+# rotated so that each channel responds to one cluster, (n, 20)
 kway_eigvecs = kway_ncut(eigvecs)
 
-# 4. Cluster assignment and (axis-wise) centroids
-# Assign each node to the cluster corresponding to the max value in the aligned vector
+# cluster index of each node, (n,)
 cluster_assignment = kway_eigvecs.argmax(1)
-cluster_centroids = kway_eigvecs.argmax(0) 
+# node with the strongest response in each channel, (20,)
+cluster_centroids = kway_eigvecs.argmax(0)
 ```
+
+<details>
+<summary><strong>Full code with DINOv3 feature extraction</strong></summary>
 
 ```python linenums="1"
 import torch
@@ -201,13 +169,7 @@ if __name__ == "__main__":
 
 </details>
 
-
-### Visualization: Before vs. After K-way Alignment
-
-The panels below compare the raw eigenvectors from the standard NCut algorithm with the axis-aligned projection channels obtained after K-way alignment.
-
-1.  **Before K-way (NCut Eigenvectors)**: The eigenvectors show smooth, continuous variations. Early eigenvectors typically capture low-frequency global structures (often nearly constant), while later ones capture higher-frequency details.
-2.  **After K-way (Aligned Channels)**: Applying K-way alignment transforms these vectors into more axis-aligned, unimodal representations. Each channel tends to highlight a specific cluster (e.g., a face or a background region), making the results significantly sharper and easier to discretize.
+The two panels show the same seven images before and after the rotation.
 
 <div id="kway-toggle" style="text-align:center;">
   <input type="radio" id="view-before" name="kview" checked>
@@ -216,16 +178,16 @@ The panels below compare the raw eigenvectors from the standard NCut algorithm w
   <label for="view-after" class="md-button kview-btn">After k-way</label>
 
 <div id="kway-before" class="kview-panel">
-<p><strong>Before k-way (NCut eigenvectors)</strong></p>
-<p>The first row is theoretically near-constant; deeper rows have higher frequency information.</p>
+<p><strong>Before k-way: the first 11 Ncut eigenvectors, one per row</strong></p>
+<p>The first eigenvector is nearly constant. The third follows horizontal position, not content.</p>
 <div style="text-align:center;">
 <img src="../images/tutorials_02_discrete_ncut/ncut_batch_eigenvectors.png" alt="NCut eigenvectors (before k-way)" style="max-width:100%; height:auto; display:block; margin:0 auto; clip-path: inset(15% 0 0 0); -webkit-clip-path: inset(10% 0 0 0);" />
 </div>
 </div>
 
 <div id="kway-after" class="kview-panel">
-<p><strong>After k-way (K-way projection channels, k=11)</strong></p>
-<p>These are the 11 eigvec responses before one-hot; after alignment, eigvec become more axis-aligned (unimodal).</p>
+<p><strong>After k-way (k=10): the 10 rotated channels, before the argmax</strong></p>
+<p>Each channel is high in one region, for example hair in the third row and faces in the last row.</p>
 <div style="text-align:center;">
 <img src="../images/tutorials_02_discrete_ncut/ncut_kway_all_dimensions.png" alt="K-way eigenvectors channels (k=10), before argmax" style="max-width:100%; height:auto; display:block; margin:0 auto; clip-path: inset(10% 0 0 0); -webkit-clip-path: inset(10% 0 0 0);" />
 </div>
