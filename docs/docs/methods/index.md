@@ -6,4 +6,4 @@ Each page answers one question.
 - [Nyström Ncut (Complexity)](02a_nystrom_ncut_complexity.md): how does it run in linear time on a million nodes?
 - [Nyström Ncut (Quality)](02b_nystrom_ncut_quality.md): why are the sampled nodes picked by farthest point sampling?
 - [k-way Ncut](03_kway_ncut.md): how do continuous eigenvectors become k discrete segments?
-- [M-space embedding](mspace.md): how does `mspace_color` learn a 3D color embedding that keeps the clustering structure?
+- [M-space](mspace.md): how do you draw features as a 2D map that keeps their Ncut structure, also between the data?

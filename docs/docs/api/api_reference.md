@@ -32,6 +32,12 @@
 ::: ncut_pytorch.color.coloring.umap_color
 ::: ncut_pytorch.color.coloring.rotate_rgb_cube
 
+## M-space
+
+::: ncut_pytorch.mspace.train.train_mspace_model
+::: ncut_pytorch.mspace.train.MspaceTrainConfig
+::: ncut_pytorch.mspace.ritz.ritz_extrapolate
+
 ## Math & Utilities
 
 ::: ncut_pytorch.utils.math.rbf_affinity
