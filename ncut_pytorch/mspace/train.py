@@ -32,7 +32,7 @@ __all__ = ["train_mspace_model", "MspaceTrainConfig"]
 
 @dataclass
 class MspaceTrainConfig:
-    """Settings for :func:`train_mspace_model`.
+    """Settings for `train_mspace_model`.
 
     The ones most often changed: ``z_dim`` (output dimension),
     ``total_steps`` and ``stage1_ratio`` (length of the two stages),
@@ -741,7 +741,7 @@ def train_mspace_model(
             ``MspaceTrainConfig()`` by default.
         stage1_callback (callable, optional): ``f(autoencoder, loss_history)``,
             called once when stage 2 starts.
-        **overrides (Any): fields of :class:`MspaceTrainConfig` to change,
+        **overrides (Any): fields of `MspaceTrainConfig` to change,
             for example ``z_dim=3`` or ``total_steps=2000``.
 
     Returns:

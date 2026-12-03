@@ -3,8 +3,8 @@ spectral structure, including the empty space between the data.
 
 Main entry points:
 
-- :func:`train_mspace_model` trains the encoder/decoder pair.
-- :func:`ritz_extrapolate` computes Ncut eigenvectors at new points by
+- `train_mspace_model` trains the encoder/decoder pair.
+- `ritz_extrapolate` computes Ncut eigenvectors at new points by
   appending each point to the graph (append-one).
 """
 

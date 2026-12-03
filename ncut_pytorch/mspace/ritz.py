@@ -156,7 +156,7 @@ def ritz_extrapolate(
         extrapolate_points: ``(m, d)`` new points.
         n_eig: number of eigenvectors to return.
         sigma: affinity bandwidth, for example from
-            :func:`ncut_pytorch.mspace.find_affinity_sigma`.
+            `ncut_pytorch.mspace.find_affinity_sigma`.
         chunk_size: new points processed at a time.
         return_old_eigvecs: also return the eigenvectors on ``points``
             after each new point is appended, shape ``(m, n, n_eig)``.
